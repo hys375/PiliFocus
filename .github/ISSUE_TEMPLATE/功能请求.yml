@@ -1,0 +1,22 @@
+name: 功能建议
+description: 提出改善 PiliFocus 使用体验的建议
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: 请先查看 [已有建议](https://github.com/hys375/PiliFocus/issues) 和应用内的专注设置。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 你在哪个平台、哪个页面遇到了什么不便？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的改进
+      description: 请描述你希望怎样操作，界面会有什么变化。
+    validations:
+      required: true

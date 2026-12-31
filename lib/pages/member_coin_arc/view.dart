@@ -1,0 +1,106 @@
+import 'package:PiliFocus/common/skeleton/video_card_v.dart';
+import 'package:PiliFocus/common/sliver_single_child_delegate.dart';
+import 'package:PiliFocus/common/style.dart';
+import 'package:PiliFocus/common/widgets/flutter/refresh_indicator.dart';
+import 'package:PiliFocus/common/widgets/loading_widget/http_error.dart';
+import 'package:PiliFocus/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:PiliFocus/common/widgets/view_sliver_safe_area.dart';
+import 'package:PiliFocus/http/loading_state.dart';
+import 'package:PiliFocus/models_new/member/coin_like_arc/item.dart';
+import 'package:PiliFocus/pages/member_coin_arc/controller.dart';
+import 'package:PiliFocus/pages/member_coin_arc/widgets/item.dart';
+import 'package:PiliFocus/utils/accounts.dart';
+import 'package:PiliFocus/utils/grid.dart';
+import 'package:PiliFocus/utils/utils.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+class MemberCoinArcPage extends StatefulWidget {
+  const MemberCoinArcPage({
+    super.key,
+    required this.mid,
+    this.name,
+  });
+
+  final dynamic mid;
+  final String? name;
+
+  @override
+  State<MemberCoinArcPage> createState() => _MemberCoinArcPageState();
+}
+
+class _MemberCoinArcPageState extends State<MemberCoinArcPage> {
+  late final mid = Accounts.main.mid;
+  late final MemberCoinArcController _ctr;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctr = Get.put(
+      MemberCoinArcController(mid: widget.mid),
+      tag: Utils.makeHeroTag(widget.mid),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SimpleScaffold(
+      appBar: AppBar(
+        title: Text(
+          '${widget.mid == mid ? '我' : '${widget.name}'}的最近投币',
+        ),
+      ),
+      body: refreshIndicator(
+        onRefresh: _ctr.onRefresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            ViewSliverSafeArea.all(
+              minTop: 7,
+              minLeft: Style.safeSpace,
+              minRight: Style.safeSpace,
+              sliver: Obx(() => _buildBody(_ctr.loadingState.value)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+    mainAxisSpacing: Style.cardSpace,
+    crossAxisSpacing: Style.cardSpace,
+    maxCrossAxisExtent: Grid.smallCardWidth,
+    childAspectRatio: Style.aspectRatio,
+    mainAxisExtent: MediaQuery.textScalerOf(context).scale(75),
+  );
+
+  Widget _buildBody(LoadingState<List<CoinLikeArcItem>?> loadingState) {
+    return switch (loadingState) {
+      Loading() => SliverGrid(
+        gridDelegate: gridDelegate,
+        delegate: const SliverSingleChildDelegate(
+          count: 16,
+          child: VideoCardVSkeleton(),
+        ),
+      ),
+      Success(:final response) =>
+        response != null && response.isNotEmpty
+            ? SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemCount: response.length,
+                itemBuilder: (context, index) {
+                  if (index == response.length - 1) {
+                    _ctr.onLoadMore();
+                  }
+                  return MemberCoinLikeItem(item: response[index]);
+                },
+              )
+            : HttpError(onReload: _ctr.onReload),
+      Error(:final errMsg) => HttpError(
+        errMsg: errMsg,
+        onReload: _ctr.onReload,
+      ),
+    };
+  }
+}

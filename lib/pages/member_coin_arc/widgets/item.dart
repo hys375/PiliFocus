@@ -1,0 +1,139 @@
+import 'package:PiliFocus/common/style.dart';
+import 'package:PiliFocus/common/widgets/badge.dart';
+import 'package:PiliFocus/common/widgets/image/image_save.dart';
+import 'package:PiliFocus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliFocus/common/widgets/stat/stat.dart';
+import 'package:PiliFocus/common/widgets/video_card/video_card_v.dart';
+import 'package:PiliFocus/http/search.dart';
+import 'package:PiliFocus/models/common/badge_type.dart';
+import 'package:PiliFocus/models/common/stat_type.dart';
+import 'package:PiliFocus/models_new/member/coin_like_arc/item.dart';
+import 'package:PiliFocus/utils/date_utils.dart';
+import 'package:PiliFocus/utils/duration_utils.dart';
+import 'package:PiliFocus/utils/page_utils.dart';
+import 'package:PiliFocus/utils/platform_utils.dart';
+import 'package:material_ui/material_ui.dart';
+
+class MemberCoinLikeItem extends StatelessWidget {
+  final CoinLikeArcItem item;
+
+  const MemberCoinLikeItem({
+    super.key,
+    required this.item,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    void onLongPress() => imageSaveDialog(
+      title: item.title,
+      cover: item.cover,
+      aid: item.param,
+    );
+    return Card(
+      child: InkWell(
+        onTap: () async {
+          if (item.isPgc == true) {
+            if (item.uri?.isNotEmpty == true) {
+              PageUtils.viewPgcFromUri(item.uri!);
+            }
+            return;
+          }
+
+          if (item.param != null) {
+            final res = await SearchHttp.ab2cWithDimension(aid: item.param);
+            final cid = res?.cid;
+            if (cid != null) {
+              PageUtils.toVideoPage(
+                aid: int.parse(item.param!),
+                cid: cid,
+                cover: item.cover,
+                title: item.title,
+                dimension: res!.dimension,
+              );
+            }
+          }
+        },
+        onLongPress: onLongPress,
+        onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+        borderRadius: const .all(.circular(12)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AspectRatio(
+                  aspectRatio: Style.aspectRatio,
+                  child: NetworkImgLayer.adaptive(
+                    src: item.cover,
+                    borderRadius: const .vertical(top: .circular(12)),
+                  ),
+                ),
+                if (item.isCooperation == true)
+                  const PBadge(
+                    text: '合作',
+                    top: 6,
+                    right: 6,
+                  )
+                else if (item.isSteins == true)
+                  const PBadge(
+                    text: '互动',
+                    top: 6,
+                    right: 6,
+                  ),
+                if (item.duration != null && item.duration! > 0)
+                  PBadge(
+                    bottom: 6,
+                    right: 6,
+                    type: PBadgeType.gray,
+                    text: DurationUtils.formatDuration(item.duration),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(5, 6, 0, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${item.title}\n',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      StatWidget(
+                        type: StatType.play,
+                        value: item.play,
+                      ),
+                      const SizedBox(width: 8),
+                      StatWidget(
+                        type: StatType.danmaku,
+                        value: item.danmaku,
+                      ),
+                      const Spacer(),
+                      Text(
+                        DateFormatUtils.dateFormat(
+                          item.ctime,
+                          short: VideoCardV.shortFormat,
+                          long: VideoCardV.longFormat,
+                        ),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

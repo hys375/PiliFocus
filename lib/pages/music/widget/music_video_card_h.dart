@@ -1,0 +1,152 @@
+import 'package:PiliFocus/common/style.dart';
+import 'package:PiliFocus/common/widgets/badge.dart';
+import 'package:PiliFocus/common/widgets/image/image_save.dart';
+import 'package:PiliFocus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliFocus/common/widgets/marquee.dart';
+import 'package:PiliFocus/common/widgets/stat/stat.dart';
+import 'package:PiliFocus/http/search.dart';
+import 'package:PiliFocus/models/common/badge_type.dart';
+import 'package:PiliFocus/models/common/stat_type.dart';
+import 'package:PiliFocus/models_new/music/bgm_recommend_list.dart';
+import 'package:PiliFocus/models_new/video/video_detail/dimension.dart';
+import 'package:PiliFocus/utils/duration_utils.dart';
+import 'package:PiliFocus/utils/page_utils.dart';
+import 'package:PiliFocus/utils/platform_utils.dart';
+import 'package:material_ui/material_ui.dart';
+
+class MusicVideoCardH extends StatelessWidget {
+  final BgmRecommend videoItem;
+
+  const MusicVideoCardH({
+    super.key,
+    required this.videoItem,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    void onLongPress() => imageSaveDialog(
+      title: videoItem.title,
+      cover: videoItem.cover,
+      bvid: videoItem.bvid,
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () async {
+          int? cid = videoItem.cid;
+          Dimension? dimension;
+          if (cid == null) {
+            if (await SearchHttp.ab2cWithDimension(bvid: videoItem.bvid)
+                case final res?) {
+              cid = res.cid;
+              dimension = res.dimension;
+            }
+          }
+          if (cid != null) {
+            PageUtils.toVideoPage(
+              bvid: videoItem.bvid,
+              cid: cid,
+              cover: videoItem.cover,
+              title: videoItem.title,
+              dimension: dimension,
+            );
+          }
+        },
+        onLongPress: onLongPress,
+        onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Style.safeSpace,
+            vertical: 5,
+          ),
+          child: Row(
+            spacing: 10,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  NetworkImgLayer(
+                    width: 160,
+                    height: 100,
+                    src: videoItem.cover,
+                  ),
+                  PBadge(
+                    text: DurationUtils.formatDuration(
+                      videoItem.duration,
+                    ),
+                    right: 6.0,
+                    bottom: 6.0,
+                    type: PBadgeType.gray,
+                  ),
+                ],
+              ),
+              content(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget content(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              videoItem.title!,
+              textAlign: TextAlign.start,
+              style: const TextStyle(
+                letterSpacing: 0.3,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Row(
+            spacing: 8,
+            children: [
+              StatWidget(
+                type: StatType.play,
+                value: videoItem.play,
+              ),
+              StatWidget(
+                type: StatType.danmaku,
+                value: videoItem.danmu,
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          NormalMarquee(
+            velocity: 25,
+            spacing: 30,
+            child: Row(
+              spacing: 8,
+              children: [
+                if (videoItem.labelList case final labelList?)
+                  for (final label in labelList)
+                    PBadge(
+                      text: label.name,
+                      isStack: false,
+                      size: PBadgeSize.small,
+                      type: PBadgeType.secondary,
+                    ),
+                Text(
+                  videoItem.upNickName!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,113 @@
+import 'package:PiliFocus/common/style.dart';
+import 'package:PiliFocus/common/widgets/image/image_save.dart';
+import 'package:PiliFocus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliFocus/common/widgets/stat/stat.dart';
+import 'package:PiliFocus/models/common/stat_type.dart';
+import 'package:PiliFocus/models_new/space/space_article/item.dart';
+import 'package:PiliFocus/pages/article/view.dart';
+import 'package:PiliFocus/utils/app_scheme.dart';
+import 'package:PiliFocus/utils/platform_utils.dart';
+import 'package:material_ui/material_ui.dart';
+
+class MemberArticleItem extends StatelessWidget {
+  const MemberArticleItem(this.item, {super.key});
+
+  final SpaceArticleItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final outline = theme.colorScheme.outline;
+    void onLongPress() => imageSaveDialog(
+      title: item.title,
+      cover: item.originImageUrls?.firstOrNull,
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () {
+          if (item.uri?.isNotEmpty == true) {
+            final uri = Uri.tryParse(item.uri!);
+            final id = uri?.pathSegments.lastOrNull;
+            if (uri != null &&
+                id != null &&
+                int.tryParse(id) != null &&
+                ((uri.scheme == 'bilibili' && uri.host == 'opus') ||
+                    (uri.host == 'www.bilibili.com' &&
+                        uri.pathSegments.firstOrNull == 'opus'))) {
+              ArticlePage.toArticlePage(id: id, type: .opus);
+            } else {
+              PiliScheme.routePushFromUrl(item.uri!);
+            }
+          }
+        },
+        onLongPress: onLongPress,
+        onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Style.safeSpace,
+            vertical: 5,
+          ),
+          child: Row(
+            spacing: 10,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (item.originImageUrls?.firstOrNull?.isNotEmpty == true)
+                NetworkImgLayer(
+                  width: 160,
+                  height: 100,
+                  src: item.originImageUrls!.first,
+                ),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (item.title?.isNotEmpty == true) ...[
+                      Expanded(
+                        child: Text(
+                          item.title!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: theme.textTheme.bodyMedium!.fontSize,
+                            height: 1.42,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                    Text(
+                      '${item.publishTimeText}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1,
+                        color: outline,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      spacing: 16,
+                      children: [
+                        StatWidget(
+                          type: StatType.view,
+                          value: item.stats?.view,
+                          color: outline,
+                        ),
+                        StatWidget(
+                          type: StatType.reply,
+                          value: item.stats?.reply,
+                          color: outline,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

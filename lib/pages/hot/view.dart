@@ -1,0 +1,73 @@
+import 'package:PiliFocus/common/widgets/flutter/refresh_indicator.dart';
+import 'package:PiliFocus/common/widgets/loading_widget/http_error.dart';
+import 'package:PiliFocus/common/widgets/video_card/video_card_h.dart';
+import 'package:PiliFocus/http/loading_state.dart';
+import 'package:PiliFocus/models/model_hot_video_item.dart';
+import 'package:PiliFocus/pages/hot/controller.dart';
+import 'package:PiliFocus/utils/grid.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+class HotPage extends StatefulWidget {
+  const HotPage({super.key});
+
+  @override
+  State<HotPage> createState() => _HotPageState();
+}
+
+class _HotPageState extends State<HotPage>
+    with AutomaticKeepAliveClientMixin, GridMixin {
+  final HotController controller = Get.put(HotController());
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return refreshIndicator(
+      key: controller.refreshKey,
+      onRefresh: controller.onRefresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        controller: controller.scrollController,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.only(top: 7, bottom: 100),
+            sliver: Obx(
+              () => _buildBody(controller.loadingState.value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(LoadingState<List<HotVideoItemModel>?> loadingState) {
+    return switch (loadingState) {
+      Loading() => gridSkeleton,
+      Success(:final response) =>
+        response != null && response.isNotEmpty
+            ? SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemBuilder: (context, index) {
+                  if (index == response.length - 1) {
+                    controller.onLoadMore();
+                  }
+                  return VideoCardH(
+                    videoItem: response[index],
+                    onRemove: () => controller.loadingState
+                      ..value.data!.removeAt(index)
+                      ..refresh(),
+                  );
+                },
+                itemCount: response.length,
+              )
+            : HttpError(onReload: controller.onReload),
+      Error(:final errMsg) => HttpError(
+        errMsg: errMsg,
+        onReload: controller.onReload,
+      ),
+    };
+  }
+}
