@@ -2,6 +2,7 @@ import 'package:PiliFocus/http/api.dart';
 import 'package:PiliFocus/http/init.dart';
 import 'package:PiliFocus/http/live.dart';
 import 'package:PiliFocus/http/member.dart';
+import 'package:PiliFocus/models/search/result.dart';
 import 'package:PiliFocus/utils/global_data.dart';
 import 'package:PiliFocus/utils/parse_int.dart';
 import 'package:PiliFocus/utils/storage_pref.dart';
@@ -89,20 +90,31 @@ class LiveMatch {
     );
   }
 
-  static Future<LiveMatch?> byUid(int uid, {bool fallback = true}) async {
-    if (!Pref.focusLive || uid <= 0) return null;
+  static Future<Map<int, LiveMatch?>> byUids(List<int> uids) async {
+    if (!Pref.focusLive || uids.isEmpty) return {};
     try {
       final res = await Request().get(
         Api.liveUserStatus,
-        queryParameters: {'uids[]': uid},
+        queryParameters: {'uids[]': uids},
       );
       final data = res.data['data'];
-      if (res.data['code'] == 0 && data is Map && data['$uid'] is Map) {
-        return fromStatus(data['$uid'], uid: uid);
+      if (res.data['code'] == 0 && data is Map && Pref.focusLive) {
+        return {
+          for (final uid in uids)
+            if (data['$uid'] case final Map status)
+              uid: fromStatus(status, uid: uid),
+        };
       }
     } catch (_) {
-      // Some networks only serve the app space endpoint.
+      // A failed status lookup must not prevent normal search or space access.
     }
+    return {};
+  }
+
+  static Future<LiveMatch?> byUid(int uid, {bool fallback = true}) async {
+    if (!Pref.focusLive || uid <= 0) return null;
+    final matches = await byUids([uid]);
+    if (matches.containsKey(uid)) return matches[uid];
     if (!fallback || !Pref.focusLive) return null;
     final space = (await MemberHttp.space(mid: uid)).dataOrNull;
     final live = space?.live;
@@ -140,4 +152,32 @@ class LiveMatch {
       'live_status': info.liveStatus,
     }, room: room);
   }
+}
+
+/// Resolve a page once, without delaying the search results or polling on scroll.
+Map<int, Future<int?>> searchLiveRooms(
+  Iterable<SearchCreator> creators, {
+  Future<Map<int, LiveMatch?>> Function(List<int>) lookup = LiveMatch.byUids,
+}) {
+  if (!Pref.focusLive) return {};
+  final rooms = <int, Future<int?>>{};
+  final pending = <int>{};
+  for (final creator in creators) {
+    final uid = creator.mid;
+    if (uid == null || uid <= 0 || creator.isLive == 2) continue;
+    if (creator.isLive == 1 && (creator.roomId ?? 0) > 0) {
+      rooms[uid] = Future.value(creator.roomId);
+    } else {
+      // Search can return zero placeholders even for a live account.
+      pending.add(uid);
+    }
+  }
+  pending.removeAll(rooms.keys);
+  if (pending.isNotEmpty) {
+    final batch = lookup(pending.toList());
+    for (final uid in pending) {
+      rooms[uid] = batch.then((matches) => matches[uid]?.roomId);
+    }
+  }
+  return rooms;
 }

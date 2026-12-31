@@ -23,6 +23,10 @@ import 'package:PiliFocus/models/user/info.dart';
 import 'package:PiliFocus/models/common/search/search_type.dart';
 import 'package:PiliFocus/models/search/result.dart';
 import 'package:PiliFocus/pages/search/controller.dart';
+import 'package:PiliFocus/pages/search_panel/controller.dart';
+import 'package:PiliFocus/pages/search_result/controller.dart';
+import 'package:PiliFocus/pages/search_panel/all/widgets/user.dart';
+import 'package:PiliFocus/pages/search_panel/user/widgets/item.dart';
 import 'package:PiliFocus/pages/search_panel/live/player.dart';
 import 'package:PiliFocus/pages/search_panel/live/lookup.dart';
 import 'package:PiliFocus/pages/follow/group_removal.dart';
@@ -995,6 +999,20 @@ void main() {
     );
   });
 
+  test('double tap seeking defaults off and can be enabled', () async {
+    const key = SettingBoxKey.enableQuickDouble;
+    final option = playSettings.whereType<SwitchModel>().singleWhere(
+      (item) => item.setKey == key,
+    );
+    expect(option.defaultVal, isFalse);
+    expect(Pref.enableQuickDouble, isFalse);
+    addTearDown(() => GStorage.setting.delete(key));
+    await GStorage.setting.put(key, true);
+    expect(Pref.enableQuickDouble, isTrue);
+    await GStorage.setting.put(key, false);
+    expect(Pref.enableQuickDouble, isFalse);
+  });
+
   testWidgets('focus and original settings share both state and defaults', (
     tester,
   ) async {
@@ -1121,6 +1139,122 @@ void main() {
     },
   );
 
+  test('live badges follow manual search, pagination and refresh', () async {
+    final panel = SearchPanelController<SearchUserData, SearchUserItemModel>(
+      keyword: '主播',
+      searchType: .bili_user,
+      tag: 'test',
+    );
+    final manual = SearchResultController(fromSearch: true)..keyword = '主播';
+    final indirect = SearchResultController()..keyword = '主播';
+    addTearDown(() {
+      panel.onClose();
+      manual.onClose();
+      indirect.onClose();
+    });
+    Success<SearchUserData> page(int uid) => Success(
+      SearchUserData(
+        list: [
+          SearchUserItemModel(mid: uid, isLive: 1, roomId: uid + 100),
+        ],
+      ),
+    );
+    panel
+      ..searchResultController = indirect
+      ..customHandleResponse(true, page(1));
+    expect(panel.liveRooms, isEmpty);
+    panel
+      ..searchResultController = manual
+      ..customHandleResponse(true, page(1))
+      ..customHandleResponse(false, page(2));
+    expect(await panel.liveRooms[1], 101);
+    expect(await panel.liveRooms[2], 102);
+    panel.customHandleResponse(true, page(3));
+    expect(panel.liveRooms.keys, [3]);
+    expect(await panel.liveRooms[3], 103);
+  });
+
+  test('search batches missing live data and excludes replays', () async {
+    var calls = 0;
+    final rooms = searchLiveRooms(
+      [
+        SearchUser.fromJson({'mid': 1, 'is_live': '1', 'room_id': '301'}),
+        SearchUser(mid: 2, isLive: 0, roomId: 0),
+        SearchUser(mid: 2),
+        SearchUserItemModel(mid: 3, isLive: 1),
+        SearchUserItemModel(mid: 4, isLive: 2, roomId: 304),
+        SearchUser(mid: 0),
+      ],
+      lookup: (ids) async {
+        calls++;
+        expect(ids, [2, 3]);
+        return {2: const LiveMatch(uid: 2, roomId: 302, name: '主播', title: '')};
+      },
+    );
+    expect(calls, 1);
+    expect(await rooms[1], 301);
+    expect(await rooms[2], 302);
+    expect(await rooms[3], isNull);
+    expect(rooms.containsKey(4), isFalse);
+  });
+
+  for (final combined in [true, false]) {
+    testWidgets(
+      combined
+          ? 'combined creator badge opens the correct live room'
+          : 'user search badge opens the correct live room',
+      (tester) async {
+        final data = {
+          'mid': 17,
+          'uname': '测试主播',
+          'level': 6,
+          'fans': 235,
+          'videos': 15,
+          'live_status': '1',
+          'roomid': '401',
+        };
+        final creator = combined
+            ? SearchUser.fromJson(data)
+            : SearchUserItemModel.fromJson(data);
+        final rooms = searchLiveRooms([creator]);
+        await tester.pumpWidget(
+          GetMaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 320,
+                height: combined ? 105 : 66,
+                child: creator is SearchUser
+                    ? SearchAllUserItem(item: creator, room: rooms[creator.mid])
+                    : SearchUserItem(
+                        item: creator as SearchUserItemModel,
+                        room: rooms[creator.mid],
+                      ),
+              ),
+            ),
+            getPages: [
+              GetPage(
+                name: '/member',
+                page: () => const Scaffold(body: Text('个人空间')),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('直播中'), findsOneWidget);
+        await tester.tap(find.text('直播中'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<SearchRoom>(find.byType(SearchRoom)).roomId, 401);
+        expect(find.text('播放直播'), findsOneWidget);
+        Get.back();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('测试主播'));
+        await tester.pumpAndSettle();
+        expect(find.text('个人空间'), findsOneWidget);
+        expect(Get.parameters['mid'], '17');
+      },
+    );
+  }
+
   test('live gate suppresses lookups and all room opens', () async {
     await GStorage.setting.put(SettingBoxKey.focusLive, false);
     try {
@@ -1134,6 +1268,13 @@ void main() {
           .resolve(byUid: attempt, byRoom: attempt);
       expect(result, isEmpty);
       expect(calls, 0);
+      expect(
+        searchLiveRooms([
+          SearchUser(mid: 1, isLive: 1, roomId: 301),
+          SearchUser(mid: 2),
+        ], lookup: (_) async => fail('disabled live search made a request')),
+        isEmpty,
+      );
       SearchRoom.open(123, '测试');
     } finally {
       await GStorage.setting.put(SettingBoxKey.focusLive, true);

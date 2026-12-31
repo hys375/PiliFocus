@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('windows','android')][string]$Platform,[string]$Version='1.0.7')
+param([Parameter(Mandatory)][ValidateSet('windows','android')][string]$Platform,[string]$Version='1.0.8')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\env.ps1"
 $folder = if ($Platform -eq 'android') { 'Android' } else { 'Windows' }

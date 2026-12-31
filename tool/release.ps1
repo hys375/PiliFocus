@@ -2,8 +2,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('windows','android')][string]$Platform,
     [switch]$CreateSigningKey,
-    [string]$Version = '1.0.7',
-    [int]$BuildNumber = 8
+    [string]$Version = '1.0.8',
+    [int]$BuildNumber = 9
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\env.ps1"

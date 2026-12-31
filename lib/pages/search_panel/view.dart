@@ -67,12 +67,14 @@ abstract class CommonSearchPanelState<
 
   Widget get buildLoading;
 
+  bool get hasAdditionalResults => false;
+
   Widget _buildBody(LoadingState<List<T>?> loadingState) {
     return switch (loadingState) {
       Loading() => buildLoading,
       Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? buildList(response)
+        (response?.isNotEmpty ?? false) || hasAdditionalResults
+            ? buildList(response ?? <T>[])
             : HttpError(onReload: controller.onReload),
       Error(:final errMsg) => HttpError(
         errMsg: errMsg,

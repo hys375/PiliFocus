@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Version='1.0.7')
+param([string]$Version='1.0.8')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\env.ps1"
 $dist = Join-Path $PiliFocusProject 'dist\Windows'

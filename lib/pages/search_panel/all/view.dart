@@ -46,12 +46,18 @@ class _SearchAllPanelState
   }
 
   @override
+  bool get hasAdditionalResults => controller.searchUser?.isNotEmpty ?? false;
+
+  @override
   Widget buildList(List<SearchVideoItemModel> list) {
     return SliverMainAxisGroup(
       slivers: [
         ...?controller.searchUser?.map((e) {
           return SliverToBoxAdapter(
-            child: SearchAllUserItem(item: e),
+            child: SearchAllUserItem(
+              item: e,
+              room: controller.liveRooms[e.mid],
+            ),
           );
         }),
         if (controller.searchMedia != null) ...[

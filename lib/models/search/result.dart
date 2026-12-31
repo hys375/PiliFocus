@@ -107,8 +107,15 @@ class SearchActivity {
   }
 }
 
-class SearchUser {
+abstract class SearchCreator {
+  SearchCreator({this.mid, this.isLive, this.roomId});
+
   int? mid;
+  int? isLive;
+  int? roomId;
+}
+
+class SearchUser extends SearchCreator {
   String? uname;
   String? usign;
   int? fans;
@@ -118,14 +125,12 @@ class SearchUser {
   int? level;
   int? gender;
   int? isUpuser;
-  int? isLive;
-  int? roomId;
   List<SearchVideoItemModel>? res;
   BaseOfficialVerify? officialVerify;
   int? isSeniorMember;
 
   SearchUser({
-    this.mid,
+    super.mid,
     this.uname,
     this.usign,
     this.fans,
@@ -135,15 +140,15 @@ class SearchUser {
     this.level,
     this.gender,
     this.isUpuser,
-    this.isLive,
-    this.roomId,
+    super.isLive,
+    super.roomId,
     this.res,
     this.officialVerify,
     this.isSeniorMember,
   });
 
   factory SearchUser.fromJson(Map<String, dynamic> json) => SearchUser(
-    mid: json['mid'] as int?,
+    mid: safeToInt(json['mid']),
     uname: json['uname'] as String?,
     usign: json['usign'] as String?,
     fans: json['fans'] as int?,
@@ -153,8 +158,8 @@ class SearchUser {
     level: json['level'] as int?,
     gender: json['gender'] as int?,
     isUpuser: json['is_upuser'] as int?,
-    isLive: json['is_live'] as int?,
-    roomId: json['room_id'] as int?,
+    isLive: safeToInt(json['is_live'] ?? json['live_status']),
+    roomId: safeToInt(json['room_id'] ?? json['roomid']),
     res: (json['res'] as List<dynamic>?)
         ?.map((e) => SearchVideoItemModel.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -240,10 +245,10 @@ class SearchUserData extends SearchNumData<SearchUserItemModel> {
   }
 }
 
-class SearchUserItemModel {
+class SearchUserItemModel extends SearchCreator {
   SearchUserItemModel({
     this.type,
-    this.mid,
+    super.mid,
     this.uname,
     this.usign,
     this.fans,
@@ -255,14 +260,13 @@ class SearchUserItemModel {
     this.level,
     this.gender,
     this.isUpUser,
-    this.isLive,
-    this.roomId,
+    super.isLive,
+    super.roomId,
     this.officialVerify,
     this.isSeniorMember,
   });
 
   String? type;
-  int? mid;
   String? uname;
   String? usign;
   int? fans;
@@ -274,14 +278,12 @@ class SearchUserItemModel {
   int? level;
   int? gender;
   int? isUpUser;
-  int? isLive;
-  int? roomId;
   BaseOfficialVerify? officialVerify;
   int? isSeniorMember;
 
   SearchUserItemModel.fromJson(Map<String, dynamic> json) {
     type = json['type'];
-    mid = json['mid'];
+    mid = safeToInt(json['mid']);
     uname = json['uname'];
     usign = json['usign'];
     fans = json['fans'];
@@ -293,8 +295,8 @@ class SearchUserItemModel {
     level = json['level'];
     gender = json['gender'];
     isUpUser = json['is_upuser'];
-    isLive = json['is_live'];
-    roomId = json['room_id'];
+    isLive = safeToInt(json['is_live'] ?? json['live_status']);
+    roomId = safeToInt(json['room_id'] ?? json['roomid']);
     officialVerify = json['official_verify'] == null
         ? null
         : BaseOfficialVerify.fromJson(json['official_verify']);

@@ -8,6 +8,7 @@ import 'package:PiliFocus/models/common/search/user_search_type.dart';
 import 'package:PiliFocus/models/common/search/video_search_type.dart';
 import 'package:PiliFocus/models/search/result.dart';
 import 'package:PiliFocus/pages/common/common_list_controller.dart';
+import 'package:PiliFocus/pages/search_panel/live/lookup.dart';
 import 'package:PiliFocus/pages/search_result/controller.dart';
 import 'package:PiliFocus/utils/extension/scroll_controller_ext.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -43,6 +44,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   Rx<ArticleZoneType>? articleZoneType; // int? categoryId;
 
   SearchResultController? searchResultController;
+  final liveRooms = <int, Future<int?>>{};
 
   void onSortSearch({
     bool getBack = true,
@@ -85,8 +87,17 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   @override
   bool customHandleResponse(bool isRefresh, Success<R> response) {
     if (isRefresh) {
+      liveRooms.clear();
       searchResultController?.count[searchType.index] =
           response.response.numResults ?? 0;
+    }
+    if (searchResultController?.allowLive == true) {
+      final Iterable<SearchCreator>? creators = switch (response.response) {
+        SearchVideoData(:final searchUser) when isRefresh => searchUser,
+        SearchUserData(:final list) => list,
+        _ => null,
+      };
+      if (creators != null) liveRooms.addAll(searchLiveRooms(creators));
     }
     return false;
   }

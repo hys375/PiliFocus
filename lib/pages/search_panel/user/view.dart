@@ -106,6 +106,7 @@ class _SearchUserPanelState
         }
         return SearchUserItem(
           item: list[index],
+          room: controller.liveRooms[list[index].mid],
         );
       },
       itemCount: list.length,

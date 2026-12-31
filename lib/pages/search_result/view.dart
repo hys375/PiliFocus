@@ -2,7 +2,6 @@ import 'package:PiliFocus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliFocus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliFocus/common/widgets/view_safe_area.dart';
 import 'package:PiliFocus/models/common/search/search_type.dart';
-import 'package:PiliFocus/utils/storage_pref.dart';
 import 'package:PiliFocus/pages/search_panel/all/view.dart';
 import 'package:PiliFocus/pages/search_panel/article/view.dart';
 import 'package:PiliFocus/pages/search_panel/live/view.dart';
@@ -28,17 +27,14 @@ class _SearchResultPageState extends State<SearchResultPage>
   final String _tag = DateTime.now().millisecondsSinceEpoch.toString();
   final bool _isFromSearch = Get.arguments?['fromSearch'] ?? false;
   late final types = SearchType.results(
-    allowLive:
-        _isFromSearch &&
-        Pref.focusLive &&
-        _searchResultController.keyword.trim().isNotEmpty,
+    allowLive: _searchResultController.allowLive,
   );
 
   @override
   void initState() {
     super.initState();
     _searchResultController = Get.put(
-      SearchResultController(),
+      SearchResultController(fromSearch: _isFromSearch),
       tag: _tag,
     );
 

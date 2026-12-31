@@ -1,5 +1,6 @@
 import 'package:PiliFocus/common/widgets/pendant_avatar.dart';
 import 'package:PiliFocus/models/search/result.dart';
+import 'package:PiliFocus/pages/search_panel/live/badge.dart';
 import 'package:PiliFocus/utils/bili_utils.dart';
 import 'package:PiliFocus/utils/num_utils.dart';
 import 'package:get/get_core/src/get_main.dart';
@@ -10,9 +11,11 @@ class SearchUserItem extends StatelessWidget {
   const SearchUserItem({
     super.key,
     required this.item,
+    this.room,
   });
 
   final SearchUserItemModel item;
+  final Future<int?>? room;
 
   @override
   Widget build(BuildContext context) {
@@ -28,43 +31,57 @@ class SearchUserItem extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 15),
-            PendantAvatar(
-              item.upic,
-              size: 42,
-              officialType: item.officialVerify?.type,
+            SearchCreatorAvatar(
+              room: room,
+              name: item.uname ?? '',
+              avatar: PendantAvatar(
+                item.upic,
+                size: 42,
+                officialType: item.officialVerify?.type,
+              ),
             ),
             const SizedBox(width: 10),
-            Column(
-              mainAxisSize: MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      item.uname!,
-                      style: const TextStyle(
-                        fontSize: 14,
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.max,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          item.uname!,
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    BiliUtils.levelPicture(
-                      item.level!,
-                      isSeniorMember: item.isSeniorMember == 1,
-                      height: 11,
-                    ),
-                  ],
-                ),
-                Text(
-                  '粉丝：${NumUtils.numFormat(item.fans)}  视频：${NumUtils.numFormat(item.videos)}',
-                  style: style,
-                ),
-                if (item.officialVerify?.desc?.isNotEmpty == true)
-                  Text(
-                    item.officialVerify!.desc!,
-                    style: style,
+                      const SizedBox(width: 6),
+                      BiliUtils.levelPicture(
+                        item.level!,
+                        isSeniorMember: item.isSeniorMember == 1,
+                        height: 11,
+                      ),
+                    ],
                   ),
-              ],
+                  Text(
+                    '粉丝：${NumUtils.numFormat(item.fans)}  视频：${NumUtils.numFormat(item.videos)}',
+                    style: style,
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                  ),
+                  if (item.officialVerify?.desc?.isNotEmpty == true)
+                    Text(
+                      item.officialVerify!.desc!,
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                      style: style,
+                    ),
+                ],
+              ),
             ),
           ],
         ),

@@ -36,7 +36,7 @@ import 'package:PiliFocus/pages/login_devices/view.dart';
 import 'package:PiliFocus/pages/login_log/controller.dart';
 import 'package:PiliFocus/pages/member/controller.dart';
 import 'package:PiliFocus/pages/search_panel/live/lookup.dart';
-import 'package:PiliFocus/pages/search_panel/live/player.dart';
+import 'package:PiliFocus/pages/search_panel/live/badge.dart';
 import 'package:PiliFocus/utils/storage_pref.dart';
 import 'package:PiliFocus/pages/member/widget/user_info_card.dart';
 import 'package:PiliFocus/pages/member_contribute/controller.dart';
@@ -770,34 +770,7 @@ class _CreatorLiveButtonState extends State<_CreatorLiveButton> {
           room <= 0) {
         return const SizedBox.shrink();
       }
-      return Material(
-        color: Theme.of(context).colorScheme.primary,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => SearchRoom.open(
-            room,
-            widget.name.isEmpty ? '直播间 $room' : widget.name,
-          ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.graphic_eq, size: 12, color: Colors.white),
-                Text(
-                  '直播中',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return CreatorLiveBadge(room: room, name: widget.name);
     },
   );
 }

@@ -8,6 +8,7 @@ import 'package:PiliFocus/common/widgets/stat/stat.dart';
 import 'package:PiliFocus/common/widgets/video_card/video_card_h.dart'
     show pushVideoH;
 import 'package:PiliFocus/models/search/result.dart';
+import 'package:PiliFocus/pages/search_panel/live/badge.dart';
 import 'package:PiliFocus/utils/bili_utils.dart';
 import 'package:PiliFocus/utils/date_utils.dart';
 import 'package:PiliFocus/utils/duration_utils.dart';
@@ -27,9 +28,11 @@ class SearchAllUserItem extends StatelessWidget {
   const SearchAllUserItem({
     super.key,
     required this.item,
+    this.room,
   });
 
   final SearchUser item;
+  final Future<int?>? room;
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +51,14 @@ class SearchAllUserItem extends StatelessWidget {
               child: Row(
                 spacing: 10,
                 children: [
-                  PendantAvatar(
-                    item.upic,
-                    size: 50,
-                    officialType: item.officialVerify?.type,
+                  SearchCreatorAvatar(
+                    room: room,
+                    name: item.uname ?? '',
+                    avatar: PendantAvatar(
+                      item.upic,
+                      size: 50,
+                      officialType: item.officialVerify?.type,
+                    ),
                   ),
                   Expanded(
                     child: Column(
