@@ -75,6 +75,6 @@ PiliFocus 基于 [PiliPlus 源码](https://github.com/bggRGjQaUbCoE/PiliPlus/com
 - 感谢 [@My-Responsitories](https://github.com/My-Responsitories) 在上游项目中对弹幕、多账号、登录和音视频功能的贡献。
 - 感谢 [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect) 整理接口资料，以及 [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)、[media-kit](https://github.com/media-kit/media-kit) 和 [dio](https://pub.dev/packages/dio) 的开发者与维护者。
 
-##下载
+## 下载
 
 点击[release](https://github.com/hys375/PiliFocus/releases)下载，选择对应的系统版本即可。
