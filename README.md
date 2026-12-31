@@ -61,7 +61,7 @@
 
 Android 手机和平板使用 APK。Windows x64 可运行 `Setup.exe` 安装，或将便携版 ZIP 完整解压后运行 `PiliFocus.exe`。升级安装版前，请先从系统托盘退出正在运行的 PiliFocus。
 
-PiliFocus 由 [hys375](https://github.com/hys375) 基于 [PiliPlus 源码](https://github.com/bggRGjQaUbCoE/PiliPlus/commit/0295ef0aac1c970264092bd21c8a5127e091afc9) 修改，2026 年 12 月 31 日整理为独立项目。主要改动包括移除推荐流和自动连播、增加专注设置、调整手机和桌面端的导航与播放布局。感谢[上游贡献者](https://github.com/bggRGjQaUbCoE/PiliPlus/graphs/contributors)的工作。
+PiliFocus 基于 [PiliPlus 源码](https://github.com/bggRGjQaUbCoE/PiliPlus/commit/0295ef0aac1c970264092bd21c8a5127e091afc9) 修改，2026 年 12 月 31 日整理为独立项目。主要改动包括移除推荐流和自动连播、增加专注设置、调整手机和桌面端的导航与播放布局。感谢[上游贡献者](https://github.com/bggRGjQaUbCoE/PiliPlus/graphs/contributors)的工作。
 
 [反馈问题](https://github.com/hys375/PiliFocus/issues) · [构建说明](docs/build.md)
 
